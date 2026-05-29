@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Collabiverse | Authenticate</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --bg-sidebar: #ffffff;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --accent: #6366f1; 
+            --accent-hover: #4f46e5;
+            --card-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --radius: 16px;
+            --shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+        }
+
+        .hidden { display: none !important; }
+
+        /* Overlays & Shared Utility Cards */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.3);
+            backdrop-filter: blur(12px);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 100;
+        }
+
+        .auth-card, .modal-card {
+            background: var(--card-bg);
+            padding: 2.5rem;
+            border-radius: var(--radius);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 400px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+
+        .auth-card h2 { margin-bottom: 0.5rem; font-weight: 700; }
+        .auth-card p { color: var(--text-secondary); margin-bottom: 2rem; }
+
+        /* Interactive Form Blocks */
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 0.8rem 1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus, input[type="password"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+        }
+
+        button {
+            width: 100%;
+            padding: 0.8rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+            transform: translateY(-2px);
+        }
+
+        .auth-toggle-msg {
+            margin-top: 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        #auth-toggle-link {
+            color: var(--accent);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        #auth-toggle-link:hover {
+            text-decoration: underline;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: var(--bg-main);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="auth-card">
+        <div class="logo" style="margin-bottom: 1.5rem; font-size: 1.8rem; text-align: center;">🔮 Collabiverse</div>
+        <h2 id="auth-title">✨ Welcome Back</h2>
+        <p id="auth-subtitle">Let's get you organized in style.</p>
+        
+        <input type="text" id="username-input" placeholder="Enter username...">
+        <input type="password" id="password-input" placeholder="Enter password...">
+        
+        <button id="auth-submit-btn">Step Inside →</button>
+        
+        <div class="auth-toggle-msg">
+            <span id="auth-switch-text">Don't have an account?</span> 
+            <a href="#" id="auth-toggle-link">Sign up here</a>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+        let isLoginMode = true;
+
+        const authTitle = document.getElementById('auth-title');
+        const authSubtitle = document.getElementById('auth-subtitle');
+        const authSubmitBtn = document.getElementById('auth-submit-btn');
+        const authToggleLink = document.getElementById('auth-toggle-link');
+        const authSwitchText = document.getElementById('auth-switch-text');
+        const usernameInput = document.getElementById('username-input');
+        const passwordInput = document.getElementById('password-input');
+
+        // Check if already logged in, redirect straight to dashboard
+        if (localStorage.getItem('collab_token')) {
+            window.location.href = '/';
+        }
+
+        // Toggle UI between Login and Register modes
+        authToggleLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            isLoginMode = !isLoginMode;
+            if (isLoginMode) {
+                authTitle.textContent = "✨ Welcome Back";
+                authSubtitle.textContent = "Let's get you organized in style.";
+                authSubmitBtn.textContent = "Step Inside →";
+                authSwitchText.textContent = "Don't have an account?";
+                authToggleLink.textContent = "Sign up here";
+            } else {
+                authTitle.textContent = "🚀 Create Your Account";
+                authSubtitle.textContent = "Join us to manage work delightfully.";
+                authSubmitBtn.textContent = "Register Account";
+                authSwitchText.textContent = "Already have an account?";
+                authToggleLink.textContent = "Login instead";
+            }
+        });
+
+        // Submit form data to backend
+        authSubmitBtn.addEventListener('click', async () => {
+            const username = usernameInput.value.trim();
+            const password = passwordInput.value.trim();
+            if (!username || !password) return alert('Please enter both fields.');
+
+            const endpoint = isLoginMode ? '/auth/login' : '/auth/register';
+            
+            try {
+                const res = await fetch(`${API_URL}${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    localStorage.setItem('collab_token', data.token);
+                    localStorage.setItem('collab_user', data.username);
+                    // Redirect to the main application dashboard
+                    window.location.href = '/';
+                } else {
+                    alert(data.error || 'Authentication failed.');
+                }
+            } catch (err) {
+                alert('Could not connect to authentication server.');
+            }
+        });
+    </script>
+</body>
+</html>
